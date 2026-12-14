@@ -22,6 +22,7 @@ message InferenceRequestInfo {
   string conversation_id = 1;
   uint64 turn_index = 2;
   uint64 input_token_count = 3;
+  uint64 output_token_count = 4;
 }
 
 message InferencePrefillStartInfo {}

@@ -6,6 +6,14 @@ package ChakraProtoMsg;
 // trace. How a rank_id maps to a host, cache server or server-local rank must be
 // derived separately.
 
+// chunk_hash and chunk_hashes, in every message of this file, identify a chunk within
+// one trace. The same chunk has the same hash in two traces only if both producers seed
+// the hash the same way.
+
+// Data dependencies (Node.data_deps) between KV operations and compute:
+//   - a COMP_NODE reading retrieved KV depends on the EVENT_NODE closing the retrieve span
+//   - a node opening a store span depends on the COMP_NODE that produced the stored KV
+
 // A node holding one of the following messages opens a span:
 //   - KVBatchRetrieveGlobal
 //   - KVBatchRetrieveRank,
@@ -37,6 +45,16 @@ message KVBatchRetrieveGlobal {
   // Number of tokens actually retrieved from each chunk,
   // in the same order as chunk_hashes.
   repeated uint32 chunk_token_counts = 3;
+
+  optional uint64 request_id = 4; // ID of the request node (InferenceRequestInfo)
+
+  // Bytes moved over all ranks; the sum of KVChunkCopy.bytes if chunk copies are traced.
+  uint64 bytes = 5;
+
+  // Set when every chunk has the same source and destination; otherwise
+  // KVBatchLookupRank.segments and KVChunkCopy give them per chunk.
+  KVEndpoint src = 6;
+  KVEndpoint dst = 7;
 }
 
 message KVBatchRetrieveRank {
@@ -48,6 +66,16 @@ message KVBatchStoreGlobal {
   uint64 chunk_count = 1;
   repeated int64 chunk_hashes = 2;
   repeated uint32 chunk_token_counts = 3;
+
+  optional uint64 request_id = 4; // ID of the request node (InferenceRequestInfo)
+
+  // Bytes moved over all ranks; the sum of KVChunkCopy.bytes if chunk copies are traced.
+  uint64 bytes = 5;
+
+  // Set when every chunk has the same source and destination; otherwise
+  // KVChunkCopy gives them per chunk.
+  KVEndpoint src = 6;
+  KVEndpoint dst = 7;
 }
 
 message KVBatchStoreRank {
@@ -115,6 +143,8 @@ message KVBatchLookupGlobal {
   // The agreed hit is chunks [0, hit_end_chunk), with hit_end_chunk >= start_chunk.
   // Minimum of the KVBatchLookupRank hit_end_chunk values.
   uint64 hit_end_chunk = 5;
+
+  optional uint64 request_id = 6; // ID of the request node (InferenceRequestInfo)
 }
 
 message KVBatchLookupRank {
